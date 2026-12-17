@@ -1,0 +1,85 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  ShopStream event lakehouse on AWS: S3 data lake (bronze/silver/gold), Glue Data Catalog database,
+  Athena workgroup for SQL on the gold star schema, and a DynamoDB table for customer profiles (NoSQL).
+  The pipeline runs against these resources with AWS_MODE=aws.
+
+Parameters:
+  BucketName:
+    Type: String
+    Default: shopstream-lakehouse-demo
+    Description: Globally unique S3 bucket name for the data lake
+  ProfilesTableName:
+    Type: String
+    Default: shopstream-customer-profiles
+
+Resources:
+  DataLakeBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref BucketName
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireRawAfter90Days
+            Status: Enabled
+            Prefix: bronze/
+            ExpirationInDays: 90
+
+  AthenaResultsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "${BucketName}-athena-results"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  GlueDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: shopstream
+        Description: Gold star schema of the ShopStream event lakehouse
+
+  AthenaWorkGroup:
+    Type: AWS::Athena::WorkGroup
+    Properties:
+      Name: shopstream-analytics
+      WorkGroupConfiguration:
+        EnforceWorkGroupConfiguration: true
+        BytesScannedCutoffPerQuery: 10737418240  # 10 GB guardrail against runaway scans
+        ResultConfiguration:
+          OutputLocation: !Sub "s3://${AthenaResultsBucket}/results/"
+
+  CustomerProfilesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref ProfilesTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: customer_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: customer_id
+          KeyType: HASH
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+Outputs:
+  DataLakeBucket:
+    Value: !Ref DataLakeBucket
+  AthenaWorkGroup:
+    Value: !Ref AthenaWorkGroup
+  ProfilesTable:
+    Value: !Ref CustomerProfilesTable

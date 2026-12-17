@@ -1,0 +1,102 @@
+[
+  {
+    "check": "web: bronze = silver + quarantined + duplicates",
+    "ok": true,
+    "detail": "4522395 = 4486590 + 13506 + 22299"
+  },
+  {
+    "check": "web: quarantine rate under 2%",
+    "ok": true,
+    "detail": "0.299%"
+  },
+  {
+    "check": "orders: bronze = silver + quarantined + duplicates",
+    "ok": true,
+    "detail": "251274 = 249503 + 500 + 1271"
+  },
+  {
+    "check": "orders: quarantine rate under 2%",
+    "ok": true,
+    "detail": "0.199%"
+  },
+  {
+    "check": "payments: bronze = silver + quarantined + duplicates",
+    "ok": true,
+    "detail": "246168 = 244188 + 754 + 1226"
+  },
+  {
+    "check": "payments: quarantine rate under 2%",
+    "ok": true,
+    "detail": "0.306%"
+  },
+  {
+    "check": "dim_customer: surrogate key unique",
+    "ok": true,
+    "detail": "0 duplicate keys"
+  },
+  {
+    "check": "dim_product: surrogate key unique",
+    "ok": true,
+    "detail": "0 duplicate keys"
+  },
+  {
+    "check": "dim_device: surrogate key unique",
+    "ok": true,
+    "detail": "0 duplicate keys"
+  },
+  {
+    "check": "dim_date: surrogate key unique",
+    "ok": true,
+    "detail": "0 duplicate keys"
+  },
+  {
+    "check": "fact_web_events \u2192 dim_customer: no orphan keys",
+    "ok": true,
+    "detail": "0 orphans"
+  },
+  {
+    "check": "fact_web_events \u2192 dim_product: no orphan keys",
+    "ok": true,
+    "detail": "0 orphans"
+  },
+  {
+    "check": "fact_web_events \u2192 dim_date: no orphan keys",
+    "ok": true,
+    "detail": "0 orphans"
+  },
+  {
+    "check": "fact_orders \u2192 dim_customer: no orphan keys",
+    "ok": true,
+    "detail": "0 orphans"
+  },
+  {
+    "check": "fact_orders \u2192 dim_product: no orphan keys",
+    "ok": true,
+    "detail": "0 orphans"
+  },
+  {
+    "check": "fact_orders \u2192 dim_date: no orphan keys",
+    "ok": true,
+    "detail": "0 orphans"
+  },
+  {
+    "check": "fact_web_events row count = silver web events",
+    "ok": true,
+    "detail": "4486590 vs 4486590"
+  },
+  {
+    "check": "fact_orders row count = silver orders",
+    "ok": true,
+    "detail": "249503 vs 249503"
+  },
+  {
+    "check": "revenue: fact_orders = daily sales mart",
+    "ok": true,
+    "detail": "136963021.83 vs 136963021.83"
+  },
+  {
+    "check": "web events with unknown product under 1%",
+    "ok": true,
+    "detail": "0.000%"
+  }
+]

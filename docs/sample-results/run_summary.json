@@ -1,0 +1,126 @@
+{
+  "rows_requested": 5000000,
+  "days": 30,
+  "generated": {
+    "web_events": 4500000,
+    "orders": 250000,
+    "customers": 166666,
+    "products": 5000
+  },
+  "silver": {
+    "web": {
+      "bronze_rows": 4522395,
+      "silver_rows": 4486590,
+      "quarantined": 13506,
+      "duplicates_removed": 22299,
+      "quarantine_reasons": {
+        "malformed_json": 4419,
+        "bad_timestamp": 9087
+      }
+    },
+    "orders": {
+      "bronze_rows": 251274,
+      "silver_rows": 249503,
+      "quarantined": 500,
+      "duplicates_removed": 1271,
+      "quarantine_reasons": {
+        "non_positive_qty": 500
+      }
+    },
+    "payments": {
+      "bronze_rows": 246168,
+      "silver_rows": 244188,
+      "quarantined": 754,
+      "duplicates_removed": 1226,
+      "quarantine_reasons": {
+        "malformed_json": 254,
+        "non_positive_amount": 500
+      }
+    }
+  },
+  "gold": {
+    "dim_date": 30,
+    "dim_customer": 166667,
+    "dim_product": 5001,
+    "dim_device": 6,
+    "agg_daily_category_sales": 300,
+    "agg_daily_funnel": 30,
+    "fact_web_events": 4486590,
+    "fact_orders": 249503
+  },
+  "dq_checks_passed": "20/20",
+  "s3": {
+    "bucket": "shopstream-lakehouse-demo",
+    "files": 477,
+    "megabytes": 251.3
+  },
+  "dynamodb_profiles": 120745,
+  "dynamodb_sample": {
+    "customer_id": "C0149091",
+    "segment": "New",
+    "signup_country": "IN",
+    "lifetime_value": "1320.44",
+    "paid_orders": "2",
+    "favourite_category": "Sports",
+    "last_seen": "2026-11-29T23:32:55",
+    "recent_products": "['P03242', 'P00511', 'P00145', 'P02163', 'P01790']"
+  },
+  "dynamodb_lookup_ms": 41.9,
+  "tuning": [
+    {
+      "name": "File format (Spark)",
+      "before": "raw JSON lines",
+      "before_ms": 4033.6,
+      "after": "Parquet (columnar, compressed)",
+      "after_ms": 411.3,
+      "speedup": 9.8,
+      "note": "Same data: 1043.9 MB as JSON vs 118.3 MB as Parquet; Parquet reads only the event_type column."
+    },
+    {
+      "name": "Partition pruning (DuckDB)",
+      "before": "unpartitioned file, filter on date",
+      "before_ms": 12.2,
+      "after": "partitioned by date_key",
+      "after_ms": 7.2,
+      "speedup": 1.7,
+      "note": "The partitioned query opens 3 of 93 files (one day); the flat file must be scanned in full."
+    },
+    {
+      "name": "Pre-aggregation (DuckDB)",
+      "before": "fact \u2a1d dimension + GROUP BY",
+      "before_ms": 22.3,
+      "after": "daily sales mart",
+      "after_ms": 1.5,
+      "speedup": 14.9,
+      "note": "Totals match exactly (checked in the data quality step); the mart trades storage for dashboard speed."
+    },
+    {
+      "name": "Join strategy (Spark)",
+      "before": "SortMergeJoin (shuffles both sides)",
+      "before_ms": 1864.5,
+      "after": "BroadcastHashJoin (small dim sent to every executor)",
+      "after_ms": 458.4,
+      "speedup": 4.1,
+      "note": "dim_product has 5,001 rows, so broadcasting it avoids shuffling 4,486,590 fact rows."
+    },
+    {
+      "name": "Query rewrite (Spark)",
+      "before": "COUNT(DISTINCT session_id)",
+      "before_ms": 2007.8,
+      "after": "approx_count_distinct (HyperLogLog, 2% error)",
+      "after_ms": 689.7,
+      "speedup": 2.9,
+      "note": "Exact 500,000 vs approximate 502,111 sessions (0.42% off): fine for dashboards, not for billing."
+    }
+  ],
+  "timings_seconds": {
+    "generate_bronze": 45.81,
+    "build_silver": 65.93,
+    "build_gold": 33.22,
+    "quality_checks": 5.34,
+    "warehouse": 0.42,
+    "aws_s3_and_dynamodb": 53.6,
+    "query_tuning": 46.56
+  },
+  "total_seconds": 250.9
+}

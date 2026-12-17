@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push: { branches: [main] }
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - run: pip install -r requirements.txt cfn-lint
+      - name: Validate AWS infrastructure template
+        run: cfn-lint infra/cloudformation.yml
+      - name: Unit and integration tests (Spark, DuckDB, mocked S3 + DynamoDB)
+        run: python -m pytest -q
+      - name: End-to-end pipeline run on 500k events
+        run: python -m lakehouse.run --rows 500000 --days 14
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: pipeline-reports, path: reports/ }
